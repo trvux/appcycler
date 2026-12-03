@@ -6,12 +6,23 @@ let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 _ = Cycler.shared
 let menuController = MenuController()
-registerHotKeys()
+HotKeys.start()
 var testSource: DispatchSourceSignal?
 var testSource2: DispatchSourceSignal?
 if ProcessInfo.processInfo.environment["AC_DEBUG"] == "login" {
     do { try LoginItem.setEnabled(true); print("enabled:", LoginItem.status.rawValue) } catch { print("error:", error) }
     do { try LoginItem.setEnabled(false); print("disabled:", LoginItem.status.rawValue) } catch { print("error:", error) }
+    exit(0)
+}
+if ProcessInfo.processInfo.environment["AC_DEBUG"] == "shortcut" {
+    let n = Shortcut(keyCode: 40, modifiers: Shortcut.defaultModifiers.rawValue, label: "⌃⌥⌘K")
+    let p = Shortcut(keyCode: 38, modifiers: Shortcut.defaultModifiers.rawValue, label: "⌃⌥⌘J")
+    print("apply new:", HotKeys.apply(next: n, previous: p) ?? "ok")
+    print("saved:", Settings.nextShortcut.label, Settings.previousShortcut.label)
+    print("apply duplicate:", HotKeys.apply(next: n, previous: n) ?? "ok")
+    print("saved after reject:", Settings.nextShortcut.label, Settings.previousShortcut.label)
+    print("apply no-modifier shortcut from event: n/a")
+    print("reset:", HotKeys.apply(next: .defaultNext, previous: .defaultPrevious) ?? "ok", Settings.nextShortcut.label, Settings.previousShortcut.label)
     exit(0)
 }
 if ProcessInfo.processInfo.environment["AC_DEBUG"] != nil {
