@@ -98,8 +98,8 @@ final class Cycler {
     // Chỉ dựng lại thanh khi cần; còn lại chỉ đổi ô chọn để icon không bị nháy.
     private func render() {
         guard let l = list else { return }
-        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main!
-        let maxN = max(1, Int((screen.frame.width - 60 - Metrics.pad * 2 + Metrics.gap) / (Metrics.cell + Metrics.gap)))
+        let screenWidth = Screens.underMouse()?.frame.width ?? 1440
+        let maxN = max(1, Int((screenWidth - 60 - Metrics.pad * 2 + Metrics.gap) / (Metrics.cell + Metrics.gap)))
         let n = min(l.count, maxN)
         var start = 0
         if l.count > n { start = max(0, min(idx - n / 2, l.count - n)) }

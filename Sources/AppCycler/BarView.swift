@@ -86,7 +86,7 @@ final class Bar {
         model.items = items
         model.selected = selected
         let size = Metrics.size(count: items.count)
-        let screen = NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main!
+        guard let screen = Screens.underMouse() else { return }
         let vf = screen.visibleFrame // đã trừ Dock và menu bar
         panel.setFrame(NSRect(x: vf.midX - size.width / 2, y: vf.minY + 10,
                               width: size.width, height: size.height), display: true)
