@@ -1,27 +1,23 @@
 import AppKit
 
+/// Menu bar icon with a standard menu: Settings… and Quit.
 final class MenuController: NSObject {
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    let toggle = NSMenuItem(title: "Chỉ hiện app đang có cửa sổ trên màn hình", action: #selector(flip), keyEquivalent: "")
 
     override init() {
         super.init()
         item.button?.image = NSImage(systemSymbolName: "square.stack", accessibilityDescription: "AppCycler")
-        toggle.target = self
-        toggle.state = Settings.onlyOnScreen ? .on : .off
         let menu = NSMenu()
-        menu.addItem(toggle)
+        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Thoát AppCycler", action: #selector(quitApp), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "Quit AppCycler", action: #selector(quitApp), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
         item.menu = menu
     }
 
-    @objc func flip() {
-        Settings.onlyOnScreen.toggle()
-        toggle.state = Settings.onlyOnScreen ? .on : .off
-    }
+    @objc func openSettings() { SettingsWindow.shared.show() }
     @objc func quitApp() { NSApp.terminate(nil) }
 }
-
