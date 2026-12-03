@@ -84,6 +84,23 @@ final class Cycler {
     private var itemCache: [pid_t: Item] = [:]
     private var shownStart = -1, shownCount = -1
 
+    private var previewTimer: Timer?
+
+    /// Shows the bar for a moment with the current apps, so appearance changes in Settings are visible.
+    func preview() {
+        guard list == nil else { return }
+        let items = candidates().prefix(6).compactMap { item($0.processIdentifier) }
+        guard !items.isEmpty else { return }
+        shownStart = -1; shownCount = -1
+        bar.show(items: items, selected: min(1, items.count - 1))
+        previewTimer?.invalidate()
+        previewTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: false) { [weak self] _ in
+            guard let self, self.list == nil else { return }
+            self.bar.hide()
+            self.itemCache.removeAll()
+        }
+    }
+
     private func item(_ pid: pid_t) -> Item? {
         if let i = itemCache[pid] { return i }
         guard let app = NSRunningApplication(processIdentifier: pid) else { return nil }

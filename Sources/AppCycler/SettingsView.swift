@@ -10,6 +10,9 @@ struct SettingsView: View {
     @State private var next = Settings.nextShortcut
     @State private var previous = Settings.previousShortcut
     @State private var shortcutError: String?
+    @AppStorage(Settings.glassStyleKey) private var glassStyle = "clear"
+    @AppStorage(Settings.glassDarknessKey) private var glassDarkness = 0.0
+    @AppStorage(Settings.iconSizeKey) private var iconSize = Settings.defaultIconSize
 
     var body: some View {
         Form {
@@ -21,6 +24,37 @@ struct SettingsView: View {
             } header: {
                 Text("App list")
             }
+
+            Section {
+                Picker("Glass", selection: $glassStyle) {
+                    Text("Clear").tag("clear")
+                    Text("Frosted").tag("regular")
+                }
+                .pickerStyle(.segmented)
+                LabeledContent("Darkness") {
+                    Slider(value: $glassDarkness, in: 0...0.6)
+                        .frame(width: 200)
+                }
+                LabeledContent("Icon size") {
+                    HStack {
+                        Slider(value: $iconSize, in: 28...64, step: 2)
+                            .frame(width: 200)
+                        Text("\(Int(iconSize))")
+                            .monospacedDigit()
+                            .frame(width: 26, alignment: .trailing)
+                    }
+                }
+                Button("Reset appearance") {
+                    glassStyle = "clear"
+                    glassDarkness = 0
+                    iconSize = Settings.defaultIconSize
+                }
+            } header: {
+                Text("Appearance")
+            }
+            .onChange(of: glassStyle) { _, _ in Cycler.shared.preview() }
+            .onChange(of: glassDarkness) { _, _ in Cycler.shared.preview() }
+            .onChange(of: iconSize) { _, _ in Cycler.shared.preview() }
 
             Section {
                 LabeledContent("Next app") {
