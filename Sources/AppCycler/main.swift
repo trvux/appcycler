@@ -9,6 +9,11 @@ let menuController = MenuController()
 registerHotKeys()
 var testSource: DispatchSourceSignal?
 var testSource2: DispatchSourceSignal?
+if ProcessInfo.processInfo.environment["AC_DEBUG"] == "login" {
+    do { try LoginItem.setEnabled(true); print("enabled:", LoginItem.status.rawValue) } catch { print("error:", error) }
+    do { try LoginItem.setEnabled(false); print("disabled:", LoginItem.status.rawValue) } catch { print("error:", error) }
+    exit(0)
+}
 if ProcessInfo.processInfo.environment["AC_DEBUG"] != nil {
     signal(SIGUSR1, SIG_IGN)
     let src = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
