@@ -7,6 +7,9 @@ struct SettingsView: View {
     @State private var launchAtLogin = LoginItem.isEnabled
     @State private var needsApproval = LoginItem.needsApproval
     @State private var loginError: String?
+    @State private var next = Settings.nextShortcut
+    @State private var previous = Settings.previousShortcut
+    @State private var shortcutError: String?
 
     var body: some View {
         Form {
@@ -17,6 +20,24 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             } header: {
                 Text("App list")
+            }
+
+            Section {
+                LabeledContent("Next app") {
+                    ShortcutRecorder(shortcut: Binding(get: { next }, set: { update(next: $0, previous: previous) }))
+                }
+                LabeledContent("Previous app") {
+                    ShortcutRecorder(shortcut: Binding(get: { previous }, set: { update(next: next, previous: $0) }))
+                }
+                Text("Click a shortcut, then press the new keys. Hold the modifiers and press again to go further. Esc cancels.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let shortcutError {
+                    Text(shortcutError).font(.caption).foregroundStyle(.red)
+                }
+                Button("Reset to defaults") { update(next: .defaultNext, previous: .defaultPrevious) }
+            } header: {
+                Text("Shortcuts")
             }
 
             Section {
@@ -44,6 +65,16 @@ struct SettingsView: View {
         .frame(width: 440)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear(perform: refreshLogin)
+    }
+
+    private func update(next n: Shortcut, previous p: Shortcut) {
+        if let error = HotKeys.apply(next: n, previous: p) {
+            shortcutError = error
+        } else {
+            shortcutError = nil
+            next = n
+            previous = p
+        }
     }
 
     private func refreshLogin() {

@@ -7,6 +7,23 @@ enum Settings {
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 
+    private static func load(_ key: String, default d: Shortcut) -> Shortcut {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let s = try? JSONDecoder().decode(Shortcut.self, from: data) else { return d }
+        return s
+    }
+    private static func save(_ s: Shortcut, key: String) {
+        UserDefaults.standard.set(try? JSONEncoder().encode(s), forKey: key)
+    }
+    static var nextShortcut: Shortcut {
+        get { load("shortcutNext", default: .defaultNext) }
+        set { save(newValue, key: "shortcutNext") }
+    }
+    static var previousShortcut: Shortcut {
+        get { load("shortcutPrevious", default: .defaultPrevious) }
+        set { save(newValue, key: "shortcutPrevious") }
+    }
+
     /// pid của các app đang có cửa sổ thật sự hiện trên màn hình (không tính minimize, app chạy ngầm)
     static func pidsWithOnScreenWindows() -> Set<pid_t> {
         let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],

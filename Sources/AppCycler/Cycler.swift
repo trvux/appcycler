@@ -7,6 +7,7 @@ final class Cycler {
     var isCycling: Bool { list != nil }
     private var list: [pid_t]?             // danh sách đóng băng trong một phiên
     private var idx = 0
+    private var sessionMods = Shortcut.defaultModifiers // modifiers that must stay held
     private var timer: Timer?
     private let bar = Bar()
     var testHold: Double = 0 // chỉ dùng khi test bằng SIGUSR1
@@ -50,7 +51,7 @@ final class Cycler {
         return out
     }
 
-    func cycle(_ step: Int) {
+    func cycle(_ step: Int, mods: NSEvent.ModifierFlags = Shortcut.defaultModifiers) {
         if ProcessInfo.processInfo.environment["AC_DEBUG"] != nil { fputs("cycle \(step), apps=\(candidates().map { $0.localizedName ?? "?" })\n", stderr) }
         if list == nil {
             var apps = candidates()
@@ -61,6 +62,7 @@ final class Cycler {
             }
             list = apps.map { $0.processIdentifier }
             idx = 0
+            sessionMods = mods
             timer = Timer(timeInterval: 0.03, repeats: true) { [weak self] _ in self?.pollModifiers() }
             RunLoop.main.add(timer!, forMode: .common)
         }
@@ -113,7 +115,7 @@ final class Cycler {
     private func pollModifiers() {
         let f = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
         if testHold > 0 { testHold -= 0.03; if testHold <= 0 { endSession() }; return }
-        if !(f.contains(.control) && f.contains(.option) && f.contains(.command)) { endSession() }
+        if !f.isSuperset(of: sessionMods) { endSession() }
     }
 
     private func endSession() {
