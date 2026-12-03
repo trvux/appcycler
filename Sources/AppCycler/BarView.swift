@@ -35,7 +35,7 @@ struct BarView: View {
         GlassEffectContainer(spacing: 0) {
             VStack(spacing: 2) {
                 ZStack(alignment: .topLeading) {
-                    // "thấu kính" glass trượt theo app đang chọn
+                    // glass "lens" that slides to the selected app
                     Color.clear
                         .frame(width: Metrics.cell, height: Metrics.cell)
                         .glassEffect(.regular.tint(.white.opacity(0.22)), in: .rect(cornerRadius: 13))
@@ -87,7 +87,7 @@ final class Bar {
         model.selected = selected
         let size = Metrics.size(count: items.count)
         guard let screen = Screens.underMouse() else { return }
-        let vf = screen.visibleFrame // đã trừ Dock và menu bar
+        let vf = screen.visibleFrame // already excludes the Dock and menu bar
         panel.setFrame(NSRect(x: vf.midX - size.width / 2, y: vf.minY + 10,
                               width: size.width, height: size.height), display: true)
         panel.alphaValue = 1

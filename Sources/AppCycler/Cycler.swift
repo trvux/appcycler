@@ -3,17 +3,16 @@ import AppKit
 final class Cycler {
     static let shared = Cycler()
 
-    private var mru: [pid_t] = []          // app dùng gần nhất ở đầu
+    private var mru: [pid_t] = []          // most recently used first
     var isCycling: Bool { list != nil }
-    private var list: [pid_t]?             // danh sách đóng băng trong một phiên
+    private var list: [pid_t]?             // frozen for the duration of one session
     private var idx = 0
     private var sessionMods = Shortcut.defaultModifiers // modifiers that must stay held
     private var timer: Timer?
     private let bar = Bar()
-    var testHold: Double = 0 // chỉ dùng khi test bằng SIGUSR1
 
     init() {
-        // khởi tạo MRU từ thứ tự cửa sổ trước → sau
+        // seed the MRU list from the current window order, front to back
         let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                               kCGNullWindowID) as? [[String: Any]] ?? []
         for w in info where (w[kCGWindowLayer as String] as? Int) == 0 {
@@ -52,7 +51,6 @@ final class Cycler {
     }
 
     func cycle(_ step: Int, mods: NSEvent.ModifierFlags = Shortcut.defaultModifiers) {
-        if ProcessInfo.processInfo.environment["AC_DEBUG"] != nil { fputs("cycle \(step), apps=\(candidates().map { $0.localizedName ?? "?" })\n", stderr) }
         if list == nil {
             var apps = candidates()
             guard apps.count > 1 else { return }
@@ -95,7 +93,7 @@ final class Cycler {
         return i
     }
 
-    // Chỉ dựng lại thanh khi cần; còn lại chỉ đổi ô chọn để icon không bị nháy.
+    // Rebuild the bar only when needed; otherwise just move the selection so icons do not flicker.
     private func render() {
         guard let l = list else { return }
         let screenWidth = Screens.underMouse()?.frame.width ?? 1440
@@ -114,7 +112,6 @@ final class Cycler {
 
     private func pollModifiers() {
         let f = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if testHold > 0 { testHold -= 0.03; if testHold <= 0 { endSession() }; return }
         if !f.isSuperset(of: sessionMods) { endSession() }
     }
 
