@@ -7,5 +7,6 @@ app.setActivationPolicy(.accessory)
 _ = Cycler.shared
 let menuController = MenuController()
 HotKeys.start()
+DispatchQueue.main.async { Cycler.shared.warmUp() }
 app.run()
 

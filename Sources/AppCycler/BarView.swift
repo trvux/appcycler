@@ -108,6 +108,26 @@ final class Bar {
         panel.orderFrontRegardless()
     }
 
+    /// Renders the bar once, fully transparent, so the first real press does not pay for SwiftUI and glass setup.
+    func warmUp(items: [Item]) {
+        guard let screen = Screens.underMouse() else { return }
+        generation += 1
+        let g = generation
+        model.items = items
+        model.selected = 0
+        let size = Metrics.size(count: items.count)
+        let vf = screen.visibleFrame
+        panel.setFrame(NSRect(x: vf.midX - size.width / 2, y: vf.minY + 10,
+                              width: size.width, height: size.height), display: true)
+        panel.alphaValue = 0
+        panel.orderFrontRegardless()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self, self.generation == g else { return } // a real show or hide took over
+            self.panel.orderOut(nil)
+            self.model.items = []
+        }
+    }
+
     func hide() {
         generation += 1
         let g = generation
