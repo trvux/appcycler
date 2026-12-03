@@ -10,6 +10,7 @@ struct Item: Identifiable {
 final class Model: ObservableObject {
     @Published var items: [Item] = []
     @Published var selected = 0
+    @Published var windowTitle: String?
 }
 
 enum Metrics {
@@ -18,10 +19,11 @@ enum Metrics {
     static let gap: CGFloat = 4
     static let pad: CGFloat = 10
     static let label: CGFloat = 14
-    static func size(count n: Int) -> NSSize {
+    static let titleLine: CGFloat = 14
+    static func size(count n: Int, hasTitle: Bool = false) -> NSSize {
         let row = CGFloat(n) * cell + CGFloat(max(n - 1, 0)) * gap
         let w = max(row, 120) + pad * 2
-        let h = pad * 2 + cell + 2 + label
+        let h = pad * 2 + cell + 2 + label + (hasTitle ? titleLine : 0)
         return NSSize(width: w, height: h)
     }
 }
@@ -30,7 +32,7 @@ struct BarView: View {
     @ObservedObject var model: Model
 
     var body: some View {
-        let size = Metrics.size(count: model.items.count)
+        let size = Metrics.size(count: model.items.count, hasTitle: model.windowTitle != nil)
         let step = Metrics.cell + Metrics.gap
         GlassEffectContainer(spacing: 0) {
             VStack(spacing: 2) {
@@ -55,6 +57,14 @@ struct BarView: View {
                 Text(model.items.indices.contains(model.selected) ? model.items[model.selected].name : "")
                     .font(.system(size: 11, weight: .medium))
                     .frame(height: Metrics.label)
+                if let title = model.windowTitle {
+                    Text(title)
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(width: size.width - Metrics.pad * 2, height: Metrics.titleLine)
+                }
             }
             .frame(width: size.width, height: size.height)
             .glassEffect(.clear, in: .rect(cornerRadius: 20))
@@ -92,6 +102,14 @@ final class Bar {
                               width: size.width, height: size.height), display: true)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
+    }
+
+    /// Shows or clears a window title under the app name, keeping the bar's bottom edge in place.
+    func setTitle(_ title: String?) {
+        model.windowTitle = title
+        let size = Metrics.size(count: model.items.count, hasTitle: title != nil)
+        let f = panel.frame
+        panel.setFrame(NSRect(x: f.midX - size.width / 2, y: f.minY, width: size.width, height: size.height), display: true)
     }
 
     func hide() {

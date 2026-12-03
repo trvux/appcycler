@@ -10,6 +10,8 @@ struct SettingsView: View {
     @State private var next = Settings.nextShortcut
     @State private var previous = Settings.previousShortcut
     @State private var shortcutError: String?
+    @AppStorage(Settings.windowCyclingKey) private var windowCycling = false
+    @State private var trusted = WindowList.isTrusted
 
     var body: some View {
         Form {
@@ -36,6 +38,24 @@ struct SettingsView: View {
                     Text(shortcutError).font(.caption).foregroundStyle(.red)
                 }
                 Button("Reset to defaults") { update(next: .defaultNext, previous: .defaultPrevious) }
+                Toggle("Switch windows with ↑ / ↓ (experimental)", isOn: $windowCycling)
+                    .onChange(of: windowCycling) { _, on in
+                        HotKeys.resume()
+                        if on && !WindowList.isTrusted { WindowList.requestTrust() }
+                        trusted = WindowList.isTrusted
+                    }
+                Text("While the bar is open, ↑ and ↓ move between the windows of the selected app and show the window title. Needs the Accessibility permission.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if windowCycling && !trusted {
+                    HStack {
+                        Text("Allow AppCycler in System Settings › Privacy & Security › Accessibility.")
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                        Spacer()
+                        Button("Open") { WindowList.openAccessibilitySettings() }
+                    }
+                }
             } header: {
                 Text("Shortcuts")
             }
@@ -64,7 +84,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 440)
         .fixedSize(horizontal: false, vertical: true)
-        .onAppear(perform: refreshLogin)
+        .onAppear { refreshLogin(); trusted = WindowList.isTrusted }
     }
 
     private func update(next n: Shortcut, previous p: Shortcut) {

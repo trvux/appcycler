@@ -7,6 +7,13 @@ enum Settings {
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 
+    static let windowCyclingKey = "windowCycling"
+    /// ↑/↓ move between the windows of the selected app. Off by default: it needs Accessibility.
+    static var windowCycling: Bool {
+        get { UserDefaults.standard.bool(forKey: windowCyclingKey) }
+        set { UserDefaults.standard.set(newValue, forKey: windowCyclingKey) }
+    }
+
     private static func load(_ key: String, default d: Shortcut) -> Shortcut {
         guard let data = UserDefaults.standard.data(forKey: key),
               let s = try? JSONDecoder().decode(Shortcut.self, from: data) else { return d }

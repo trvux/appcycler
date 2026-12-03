@@ -5,6 +5,11 @@ final class Cycler {
 
     private var mru: [pid_t] = []          // most recently used first
     var isCycling: Bool { list != nil }
+
+    // Windows of the selected app, captured the first time ↑/↓ is used for that app in a session.
+    private var windows: [WindowList.Entry] = []
+    private var windowIdx = 0
+    private var windowsFor: pid_t = 0
     private var list: [pid_t]?             // frozen for the duration of one session
     private var idx = 0
     private var sessionMods = Shortcut.defaultModifiers // modifiers that must stay held
@@ -68,6 +73,26 @@ final class Cycler {
         idx = ((idx + step) % l.count + l.count) % l.count
         activate(l[idx])
         render()
+        if windowsFor != 0 { windowsFor = 0; bar.setTitle(nil) } // moved to another app
+    }
+
+    /// ↓/↑ while the bar is open: raise the next/previous window of the selected app.
+    func cycleWindow(_ step: Int, mods: NSEvent.ModifierFlags = Shortcut.defaultModifiers) {
+        if list == nil { cycle(0, mods: mods) } // start a session on the current app
+        guard let l = list else { return }
+        let pid = l[idx]
+        if windowsFor != pid {
+            windows = WindowList.windows(of: pid)
+            windowIdx = 0
+            windowsFor = pid
+        }
+        guard !windows.isEmpty else {
+            bar.setTitle(WindowList.isTrusted ? "No windows on this Space" : "Allow Accessibility in Settings")
+            return
+        }
+        windowIdx = ((windowIdx + step) % windows.count + windows.count) % windows.count
+        WindowList.raise(windows[windowIdx])
+        bar.setTitle("\(windows[windowIdx].title)  \(windowIdx + 1)/\(windows.count)")
     }
 
     private func activate(_ pid: pid_t) {
@@ -120,6 +145,7 @@ final class Cycler {
         if let l = list { bringToFront(l[idx]) }
         list = nil
         itemCache.removeAll()
+        windows = []; windowsFor = 0
         shownStart = -1; shownCount = -1
         bar.hide()
     }

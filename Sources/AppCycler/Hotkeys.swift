@@ -13,12 +13,12 @@ enum HotKeys {
 
     static func stopRepeat() { repeatTimer?.invalidate(); repeatTimer = nil }
 
-    static func startRepeat(step: Int, keyCode: Int) {
+    static func startRepeat(keyCode: Int, action: @escaping () -> Void) {
         stopRepeat()
         repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.22, repeats: false) { _ in
             repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { t in
                 let held = CGEventSource.keyState(.combinedSessionState, key: CGKeyCode(keyCode))
-                if held && Cycler.shared.isCycling { Cycler.shared.cycle(step) } else { t.invalidate(); repeatTimer = nil }
+                if held && Cycler.shared.isCycling { action() } else { t.invalidate(); repeatTimer = nil }
             }
         }
     }
@@ -31,6 +31,17 @@ enum HotKeys {
             EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyReleased)),
         ]
         InstallEventHandler(GetApplicationEventTarget(), hotKeyHandler, 2, &specs, nil, nil)
+    }
+
+    /// Shortcuts are stored by registration order, but ids 2 and 3 may be missing; look up by key code.
+    static func shortcut(forID id: UInt32) -> Shortcut? {
+        switch id {
+        case 0: return shortcuts.indices.contains(0) ? shortcuts[0] : nil
+        case 1: return shortcuts.indices.contains(1) ? shortcuts[1] : nil
+        case 2: return shortcuts.first { $0.keyCode == kVK_DownArrow }
+        case 3: return shortcuts.first { $0.keyCode == kVK_UpArrow }
+        default: return nil
+        }
     }
 
     private static func unregisterAll() {
@@ -51,6 +62,20 @@ enum HotKeys {
                                          GetApplicationEventTarget(), 0, &ref)
             if st != noErr { unregisterAll(); return st }
             if let ref { refs.append(ref) }
+        }
+        // ↓ (id 2) and ↑ (id 3) move between windows, with the same modifiers as "next".
+        // A failure here is ignored: the main shortcuts still work.
+        if Settings.windowCycling {
+            for (id, key) in [(2, kVK_DownArrow), (3, kVK_UpArrow)] {
+                let s = Shortcut(keyCode: key, modifiers: next.modifiers, label: "")
+                var ref: EventHotKeyRef?
+                if RegisterEventHotKey(UInt32(s.keyCode), s.carbonModifiers,
+                                       EventHotKeyID(signature: 0x41434359, id: UInt32(id)),
+                                       GetApplicationEventTarget(), 0, &ref) == noErr, let ref {
+                    refs.append(ref)
+                    shortcuts.append(s)
+                }
+            }
         }
         return noErr
     }
@@ -87,11 +112,13 @@ private func hotKeyHandler(_: EventHandlerCallRef?, _ event: EventRef?, _: Unsaf
                       nil, MemoryLayout<EventHotKeyID>.size, nil, &hk)
     if GetEventKind(event) == UInt32(kEventHotKeyReleased) {
         HotKeys.stopRepeat()
-    } else if HotKeys.shortcuts.indices.contains(Int(hk.id)) {
-        let s = HotKeys.shortcuts[Int(hk.id)]
-        let step = hk.id == 0 ? 1 : -1
-        Cycler.shared.cycle(step, mods: s.flags)
-        HotKeys.startRepeat(step: step, keyCode: s.keyCode)
+    } else if let s = HotKeys.shortcut(forID: hk.id) {
+        let step = (hk.id == 0 || hk.id == 2) ? 1 : -1
+        let action: () -> Void = hk.id < 2
+            ? { Cycler.shared.cycle(step, mods: s.flags) }
+            : { Cycler.shared.cycleWindow(step, mods: s.flags) }
+        action()
+        HotKeys.startRepeat(keyCode: s.keyCode, action: action)
     }
     return noErr
 }
