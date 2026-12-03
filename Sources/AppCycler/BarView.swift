@@ -13,14 +13,14 @@ final class Model: ObservableObject {
 }
 
 enum Metrics {
-    static let icon: CGFloat = 38
-    static let cell: CGFloat = 46      // icon + padding quanh icon
+    static var icon: CGFloat { CGFloat(Settings.iconSize) }
+    static var cell: CGFloat { icon + 8 } // icon plus padding around it
     static let gap: CGFloat = 4
     static let pad: CGFloat = 10
     static let label: CGFloat = 14
     static func size(count n: Int) -> NSSize {
         let row = CGFloat(n) * cell + CGFloat(max(n - 1, 0)) * gap
-        let w = max(row, 120) + pad * 2
+        let w = max(row, 3 * cell + 2 * gap) + pad * 2 // at least three icons wide, so the app name fits
         let h = pad * 2 + cell + 2 + label
         return NSSize(width: w, height: h)
     }
@@ -28,10 +28,21 @@ enum Metrics {
 
 struct BarView: View {
     @ObservedObject var model: Model
+    // Read here so the bar redraws when these change; Metrics reads the same keys.
+    @AppStorage(Settings.iconSizeKey) private var iconSize = Settings.defaultIconSize
+    @AppStorage(Settings.glassStyleKey) private var glassStyle = "clear"
+    @AppStorage(Settings.glassDarknessKey) private var glassDarkness = 0.0
+
+    private var barGlass: Glass {
+        let base: Glass = glassStyle == "regular" ? .regular : .clear
+        return glassDarkness > 0 ? base.tint(.black.opacity(glassDarkness)) : base
+    }
 
     var body: some View {
-        let size = Metrics.size(count: model.items.count)
+        let n = model.items.count
         let step = Metrics.cell + Metrics.gap
+        let rowWidth = CGFloat(n) * Metrics.cell + CGFloat(max(n - 1, 0)) * Metrics.gap
+        let _ = iconSize // dependency only: makes the bar redraw when the size changes
         GlassEffectContainer(spacing: 0) {
             VStack(spacing: 2) {
                 ZStack(alignment: .topLeading) {
@@ -52,12 +63,15 @@ struct BarView: View {
                         }
                     }
                 }
+                .frame(width: rowWidth, height: Metrics.cell, alignment: .topLeading)
                 Text(model.items.indices.contains(model.selected) ? model.items[model.selected].name : "")
                     .font(.system(size: 11, weight: .medium))
+                    .lineLimit(1)
                     .frame(height: Metrics.label)
             }
-            .frame(width: size.width, height: size.height)
-            .glassEffect(.clear, in: .rect(cornerRadius: 20))
+            // Fill the panel, so the glass always matches the panel frame, even mid-resize.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .glassEffect(barGlass, in: .rect(cornerRadius: 20))
         }
     }
 }

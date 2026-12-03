@@ -7,6 +7,16 @@ enum Settings {
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 
+    // Appearance
+    static let glassStyleKey = "glassStyle"       // "clear" or "regular" (frosted)
+    static let glassDarknessKey = "glassDarkness" // 0...0.6, strength of a dark tint behind the bar
+    static let iconSizeKey = "iconSize"           // points
+    static let defaultIconSize: Double = 38
+    static var iconSize: Double {
+        let v = UserDefaults.standard.double(forKey: iconSizeKey)
+        return v == 0 ? defaultIconSize : v
+    }
+
     private static func load(_ key: String, default d: Shortcut) -> Shortcut {
         guard let data = UserDefaults.standard.data(forKey: key),
               let s = try? JSONDecoder().decode(Shortcut.self, from: data) else { return d }
