@@ -8,12 +8,18 @@ _ = Cycler.shared
 let menuController = MenuController()
 registerHotKeys()
 var testSource: DispatchSourceSignal?
+var testSource2: DispatchSourceSignal?
 if ProcessInfo.processInfo.environment["AC_DEBUG"] != nil {
     signal(SIGUSR1, SIG_IGN)
     let src = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
     src.setEventHandler { Cycler.shared.testHold = 2.0; Cycler.shared.cycle(1) }
     src.resume()
     testSource = src
+    signal(SIGUSR2, SIG_IGN)
+    let src2 = DispatchSource.makeSignalSource(signal: SIGUSR2, queue: .main)
+    src2.setEventHandler { SettingsWindow.shared.show() }
+    src2.resume()
+    testSource2 = src2
 }
 app.run()
 

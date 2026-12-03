@@ -30,7 +30,7 @@ Prebuilt downloads are not published yet. See the open issues for what is planne
 
 ## Settings
 
-Click the menu bar icon.
+Click the menu bar icon and choose **Settings…** (⌘,).
 
 - **Only show apps with windows on screen** (on by default): hides apps that are running without a visible window
 
