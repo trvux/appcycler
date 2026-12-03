@@ -24,7 +24,7 @@ enum Settings {
         set { save(newValue, key: "shortcutPrevious") }
     }
 
-    /// pid của các app đang có cửa sổ thật sự hiện trên màn hình (không tính minimize, app chạy ngầm)
+    /// PIDs of apps that have a real window on screen (minimized windows and background apps do not count)
     static func pidsWithOnScreenWindows() -> Set<pid_t> {
         let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                               kCGNullWindowID) as? [[String: Any]] ?? []
