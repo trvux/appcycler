@@ -153,8 +153,7 @@ final class Cycler {
     // Rebuild the bar only when needed; otherwise just move the selection so icons do not flicker.
     private func render() {
         guard let l = list else { return }
-        let screenWidth = Screens.underMouse()?.frame.width ?? 1440
-        let maxN = max(1, Int((screenWidth - 60 - Metrics.pad * 2 + Metrics.gap) / (Metrics.cell + Metrics.gap)))
+        let maxN = Metrics.capacity(on: Screens.underMouse(), vertical: Settings.barPosition.isVertical)
         let n = min(l.count, maxN)
         var start = 0
         if l.count > n { start = max(0, min(idx - n / 2, l.count - n)) }

@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage(Settings.glassStyleKey) private var glassStyle = "clear"
     @AppStorage(Settings.glassDarknessKey) private var glassDarkness = 0.0
     @AppStorage(Settings.iconSizeKey) private var iconSize = Settings.defaultIconSize
+    @AppStorage(Settings.barPositionKey) private var barPosition = BarPosition.bottom.rawValue
 
     var body: some View {
         Form {
@@ -26,6 +27,12 @@ struct SettingsView: View {
             }
 
             Section {
+                Picker("Position", selection: $barPosition) {
+                    ForEach(BarPosition.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Text("Left and right show a vertical column and use the ↑/↓ shortcuts.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Picker("Glass", selection: $glassStyle) {
                     Text("Clear").tag("clear")
                     Text("Frosted").tag("regular")
@@ -48,6 +55,7 @@ struct SettingsView: View {
                     glassStyle = "clear"
                     glassDarkness = 0
                     iconSize = Settings.defaultIconSize
+                    barPosition = BarPosition.bottom.rawValue
                 }
             } header: {
                 Text("Appearance")
@@ -55,6 +63,7 @@ struct SettingsView: View {
             .onChange(of: glassStyle) { _, _ in Cycler.shared.preview() }
             .onChange(of: glassDarkness) { _, _ in Cycler.shared.preview() }
             .onChange(of: iconSize) { _, _ in Cycler.shared.preview() }
+            .onChange(of: barPosition) { _, _ in positionChanged() }
 
             Section {
                 LabeledContent("Next app") {
@@ -69,7 +78,7 @@ struct SettingsView: View {
                 if let shortcutError {
                     Text(shortcutError).font(.caption).foregroundStyle(.red)
                 }
-                Button("Reset to defaults") { update(next: .defaultNext, previous: .defaultPrevious) }
+                Button("Reset to defaults") { update(next: Settings.defaultNext, previous: Settings.defaultPrevious) }
             } header: {
                 Text("Shortcuts")
             }
@@ -99,6 +108,14 @@ struct SettingsView: View {
         .frame(width: 440)
         .fixedSize(horizontal: false, vertical: true)
         .onAppear(perform: refreshLogin)
+    }
+
+    /// Each bar orientation has its own shortcut pair, so switch to the pair of the new position.
+    private func positionChanged() {
+        shortcutError = HotKeys.reload()
+        next = Settings.nextShortcut
+        previous = Settings.previousShortcut
+        Cycler.shared.preview()
     }
 
     private func update(next n: Shortcut, previous p: Shortcut) {
