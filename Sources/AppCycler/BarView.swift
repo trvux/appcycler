@@ -31,8 +31,8 @@ enum Metrics {
     static func size(count n: Int, vertical: Bool = false) -> NSSize {
         let row = CGFloat(n) * cell + CGFloat(max(n - 1, 0)) * gap
         if vertical {
-            // as wide as a three-icon row, so the app name fits under the column
-            return NSSize(width: 3 * cell + 2 * gap + pad * 2, height: pad * 2 + row + 2 + label)
+            // hugs the icons, same padding on every side; a long app name is scaled down or cut
+            return NSSize(width: cell + pad * 2, height: pad * 2 + row + 2 + label)
         }
         let w = max(row, 3 * cell + 2 * gap) + pad * 2 // at least three icons wide, so the app name fits
         let h = pad * 2 + cell + 2 + label
@@ -84,7 +84,9 @@ struct BarView: View {
                 Text(model.items.indices.contains(model.selected) ? model.items[model.selected].name : "")
                     .font(.system(size: 11, weight: .medium))
                     .lineLimit(1)
-                    .frame(height: Metrics.label)
+                    .minimumScaleFactor(vertical ? 0.7 : 1)
+                    .truncationMode(.tail)
+                    .frame(width: vertical ? Metrics.cell + Metrics.pad : nil, height: Metrics.label)
             }
             // Fill the panel, so the glass always matches the panel frame, even mid-resize.
             .frame(maxWidth: .infinity, maxHeight: .infinity)

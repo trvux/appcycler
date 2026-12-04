@@ -114,8 +114,9 @@ full display.
 - Metrics (points): icon = 38 default (user range 28 to 64); cell = icon + 8; gap = 4; padding = 10;
   label height = 14; bar height = 2 x padding + cell + 2 + label; bar width = max(row width,
   3 cells + 2 gaps) + 2 x padding; bar corner radius 20; lens corner radius 13.
-- Column (left, right): same cell, gap and padding; the icons are stacked, width = 3 cells + 2 gaps
-  + 2 x padding (so the name fits), height = 2 x padding + column length + 2 + label height.
+- Column (left, right): same cell, gap and padding; the icons are stacked, width = cell + 2 x
+  padding (same padding on every side), height = 2 x padding + column length + 2 + label height.
+  A name that does not fit is scaled down (to 70%) and then cut with an ellipsis.
 - The selected icon is scaled to 1.06. Lens and scale move with a spring (response 0.2 s,
   damping 0.85).
 - Capacity: for a row, n = floor((screen width - 60 - 2 x padding + gap) / (cell + gap)); for a
