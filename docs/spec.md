@@ -84,8 +84,10 @@ does not repeat, so repeat is done with timers and a key-state query.
 
 ### Placement
 
-- Bottom center of the display the mouse pointer is on (main display if none), 10 points above the
-  bottom of that display's usable area (above the Dock or taskbar).
+- Horizontally centered in the usable area (excluding menu bar and Dock or taskbar) of the display
+  the mouse pointer is on (main display if none), 10 points above the bottom of that usable area.
+  With a Dock on the left, the bar is therefore centered to the right of the Dock, not on the full
+  display.
 - Appears on every Space/desktop and over full-screen apps, never takes focus, ignores mouse input,
   and is not part of any window-cycling order.
 
