@@ -10,6 +10,7 @@ struct Item: Identifiable {
 final class Model: ObservableObject {
     @Published var items: [Item] = []
     @Published var selected = 0
+    @Published var vertical = false
 }
 
 enum Metrics {
@@ -18,8 +19,21 @@ enum Metrics {
     static let gap: CGFloat = 4
     static let pad: CGFloat = 10
     static let label: CGFloat = 14
-    static func size(count n: Int) -> NSSize {
+    /// How many icons fit: along the width for a row, along the usable height for a column.
+    static func capacity(on screen: NSScreen?, vertical: Bool) -> Int {
+        if vertical {
+            let h = screen?.visibleFrame.height ?? 900
+            return max(1, Int((h - 60 - pad * 2 - 2 - label + gap) / (cell + gap)))
+        }
+        let w = screen?.frame.width ?? 1440
+        return max(1, Int((w - 60 - pad * 2 + gap) / (cell + gap)))
+    }
+    static func size(count n: Int, vertical: Bool = false) -> NSSize {
         let row = CGFloat(n) * cell + CGFloat(max(n - 1, 0)) * gap
+        if vertical {
+            // hugs the icons, same padding on every side; a long app name is scaled down or cut
+            return NSSize(width: cell + pad * 2, height: pad * 2 + row + 2 + label)
+        }
         let w = max(row, 3 * cell + 2 * gap) + pad * 2 // at least three icons wide, so the app name fits
         let h = pad * 2 + cell + 2 + label
         return NSSize(width: w, height: h)
@@ -40,8 +54,10 @@ struct BarView: View {
 
     var body: some View {
         let n = model.items.count
+        let vertical = model.vertical
         let step = Metrics.cell + Metrics.gap
-        let rowWidth = CGFloat(n) * Metrics.cell + CGFloat(max(n - 1, 0)) * Metrics.gap
+        let run = CGFloat(n) * Metrics.cell + CGFloat(max(n - 1, 0)) * Metrics.gap
+        let layout = vertical ? AnyLayout(VStackLayout(spacing: Metrics.gap)) : AnyLayout(HStackLayout(spacing: Metrics.gap))
         let _ = iconSize // dependency only: makes the bar redraw when the size changes
         GlassEffectContainer(spacing: 0) {
             VStack(spacing: 2) {
@@ -50,9 +66,10 @@ struct BarView: View {
                     Color.clear
                         .frame(width: Metrics.cell, height: Metrics.cell)
                         .glassEffect(.regular.tint(.white.opacity(0.22)), in: .rect(cornerRadius: 13))
-                        .offset(x: CGFloat(model.selected) * step)
+                        .offset(x: vertical ? 0 : CGFloat(model.selected) * step,
+                                y: vertical ? CGFloat(model.selected) * step : 0)
                         .animation(.spring(response: 0.2, dampingFraction: 0.85), value: model.selected)
-                    HStack(spacing: Metrics.gap) {
+                    layout {
                         ForEach(Array(model.items.enumerated()), id: \.element.id) { i, item in
                             Image(nsImage: item.icon)
                                 .resizable()
@@ -63,16 +80,35 @@ struct BarView: View {
                         }
                     }
                 }
-                .frame(width: rowWidth, height: Metrics.cell, alignment: .topLeading)
+                .frame(width: vertical ? Metrics.cell : run, height: vertical ? run : Metrics.cell, alignment: .topLeading)
                 Text(model.items.indices.contains(model.selected) ? model.items[model.selected].name : "")
                     .font(.system(size: 11, weight: .medium))
                     .lineLimit(1)
-                    .frame(height: Metrics.label)
+                    .minimumScaleFactor(vertical ? 0.7 : 1)
+                    .truncationMode(.tail)
+                    .frame(width: vertical ? Metrics.cell + Metrics.pad : nil, height: Metrics.label)
             }
             // Fill the panel, so the glass always matches the panel frame, even mid-resize.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .glassEffect(barGlass, in: .rect(cornerRadius: 20))
         }
+    }
+}
+
+enum Placement {
+    static let edge: CGFloat = 10
+    /// Frame of the bar inside the usable area `vf` (below the menu bar, clear of the Dock).
+    static func frame(size: NSSize, in vf: NSRect, position: BarPosition) -> NSRect {
+        let cx = vf.midX - size.width / 2, cy = vf.midY - size.height / 2
+        let origin: NSPoint
+        switch position {
+        case .bottom: origin = NSPoint(x: cx, y: vf.minY + edge)
+        case .top: origin = NSPoint(x: cx, y: vf.maxY - edge - size.height)
+        case .left: origin = NSPoint(x: vf.minX + edge, y: cy)
+        case .right: origin = NSPoint(x: vf.maxX - edge - size.width, y: cy)
+        case .center: origin = NSPoint(x: cx, y: cy)
+        }
+        return NSRect(origin: origin, size: size)
     }
 }
 
@@ -99,11 +135,12 @@ final class Bar {
         generation += 1
         model.items = items
         model.selected = selected
-        let size = Metrics.size(count: items.count)
+        let position = Settings.barPosition
+        model.vertical = position.isVertical
+        let size = Metrics.size(count: items.count, vertical: position.isVertical)
         guard let screen = Screens.underMouse() else { return }
         let vf = screen.visibleFrame // already excludes the Dock and menu bar
-        panel.setFrame(NSRect(x: vf.midX - size.width / 2, y: vf.minY + 10,
-                              width: size.width, height: size.height), display: true)
+        panel.setFrame(Placement.frame(size: size, in: vf, position: position), display: true)
         panel.alphaValue = 1
         panel.orderFrontRegardless()
     }
@@ -115,10 +152,10 @@ final class Bar {
         let g = generation
         model.items = items
         model.selected = 0
-        let size = Metrics.size(count: items.count)
-        let vf = screen.visibleFrame
-        panel.setFrame(NSRect(x: vf.midX - size.width / 2, y: vf.minY + 10,
-                              width: size.width, height: size.height), display: true)
+        let position = Settings.barPosition
+        model.vertical = position.isVertical
+        let size = Metrics.size(count: items.count, vertical: position.isVertical)
+        panel.setFrame(Placement.frame(size: size, in: screen.visibleFrame, position: position), display: true)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in

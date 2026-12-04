@@ -73,7 +73,11 @@ does not repeat, so repeat is done with timers and a key-state query.
 
 - A shortcut is one key plus at least one modifier from Control, Option, Shift, Command (Windows:
   Ctrl, Alt, Shift, Win).
-- Defaults: Next = Ctrl+Opt+Cmd+Right, Previous = Ctrl+Opt+Cmd+Left. Both are user-configurable.
+- There are two pairs, one per bar orientation (see section 7), each stored separately and
+  user-configurable. The pair for the current position is the active one; changing the position
+  switches pairs and keeps the other pair as the user left it.
+  - Horizontal bar (top, bottom, center): Next = Ctrl+Opt+Cmd+Right, Previous = Ctrl+Opt+Cmd+Left.
+  - Vertical bar (left, right): Next = Ctrl+Opt+Cmd+Down, Previous = Ctrl+Opt+Cmd+Up.
 - Next and Previous must differ. If registering a new shortcut fails (already taken), the old pair
   stays active and the user gets an error message.
 - While the user is recording a shortcut in Settings, the global shortcuts are suspended so the key
@@ -84,23 +88,40 @@ does not repeat, so repeat is done with timers and a key-state query.
 
 ### Placement
 
-- Horizontally centered in the usable area (excluding menu bar and Dock or taskbar) of the display
-  the mouse pointer is on (main display if none), 10 points above the bottom of that usable area.
-  With a Dock on the left, the bar is therefore centered to the right of the Dock, not on the full
-  display.
+The user picks a position (default **bottom**). The bar sits inside the usable area of the display
+the mouse pointer is on (main display if none): the area without the menu bar and the Dock or
+taskbar. Edge positions keep a 10 point gap to the edge of that area.
+
+| Position | Where | Layout |
+|---|---|---|
+| bottom | bottom edge, centered horizontally | row |
+| top | top edge, centered horizontally | row |
+| left | left edge, centered vertically | column |
+| right | right edge, centered vertically | column |
+| center | middle of the area | row |
+
+With a Dock on the left, for example, "bottom" is centered to the right of the Dock, not on the
+full display.
+
 - Appears on every Space/desktop and over full-screen apps, never takes focus, ignores mouse input,
   and is not part of any window-cycling order.
 
 ### Content and layout
 
-- A single row of app icons in candidate list order, the selected one highlighted by a glass
-  "lens" that slides to it, and the selected app's name (11 pt medium, one line) under the row.
+- A row (or, for left and right, a column) of app icons in candidate list order, the selected one
+  highlighted by a glass "lens" that slides to it, and the selected app's name (11 pt medium, one
+  line) under the row or column.
 - Metrics (points): icon = 38 default (user range 28 to 64); cell = icon + 8; gap = 4; padding = 10;
   label height = 14; bar height = 2 x padding + cell + 2 + label; bar width = max(row width,
   3 cells + 2 gaps) + 2 x padding; bar corner radius 20; lens corner radius 13.
+- Column (left, right): same cell, gap and padding; the icons are stacked, width = cell + 2 x
+  padding (same padding on every side), height = 2 x padding + column length + 2 + label height.
+  A name that does not fit is scaled down (to 70%) and then cut with an ellipsis.
 - The selected icon is scaled to 1.06. Lens and scale move with a spring (response 0.2 s,
   damping 0.85).
-- Capacity: n = floor((screen width - 60 - 2 x padding + gap) / (cell + gap)), at least 1. If there
+- Capacity: for a row, n = floor((screen width - 60 - 2 x padding + gap) / (cell + gap)); for a
+  column, n = floor((usable height - 60 - 2 x padding - 2 - label height + gap) / (cell + gap));
+  at least 1. If there
   are more apps than n, show a window of n apps centered on the selection, clamped to the list ends.
   When the window start or size changes the row is rebuilt; otherwise only the selection moves
   (no flicker).
@@ -118,10 +139,11 @@ Opened from the menu bar / tray icon (Cmd/Ctrl+comma). Defaults in brackets.
 | Setting | Values |
 |---|---|
 | Only show apps with windows on screen | on / off [on] |
+| Bar position | bottom / top / left / right / center [bottom] |
 | Glass style | clear / regular [clear] |
 | Darkness | 0 to 0.6 [0] |
 | Icon size | 28 to 64 pt [38] |
-| Next / Previous shortcut | section 6 |
+| Next / Previous shortcut | section 6, one pair per bar orientation |
 | Launch at login | on / off [off] |
 
 Appearance changes show right away: the bar appears for 1.5 s with the first 6 candidates and the

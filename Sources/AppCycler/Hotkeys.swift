@@ -75,6 +75,15 @@ enum HotKeys {
         return nil
     }
 
+    /// Registers the pair for the current bar orientation. Returns an error message, or nil on success.
+    static func reload() -> String? {
+        stopRepeat()
+        if register(next: Settings.nextShortcut, previous: Settings.previousShortcut) != noErr {
+            return "That shortcut could not be registered. Try another one."
+        }
+        return nil
+    }
+
     /// Pause while a shortcut is being recorded, so the key press reaches the recorder.
     static func suspend() { unregisterAll() }
     static func resume() { register(next: Settings.nextShortcut, previous: Settings.previousShortcut) }

@@ -1,5 +1,13 @@
 import AppKit
 
+enum BarPosition: String, CaseIterable, Identifiable {
+    case bottom, top, left, right, center
+    var id: String { rawValue }
+    var title: String { rawValue.capitalized }
+    /// Left and right show a vertical column; the others a horizontal row.
+    var isVertical: Bool { self == .left || self == .right }
+}
+
 enum Settings {
     static let key = "onlyOnScreen"
     static var onlyOnScreen: Bool {
@@ -17,6 +25,13 @@ enum Settings {
         return v == 0 ? defaultIconSize : v
     }
 
+    // Bar position. Left and right use a vertical column, so they get their own shortcut pair (↓/↑).
+    static let barPositionKey = "barPosition"
+    static var barPosition: BarPosition {
+        get { BarPosition(rawValue: UserDefaults.standard.string(forKey: barPositionKey) ?? "") ?? .bottom }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: barPositionKey) }
+    }
+
     private static func load(_ key: String, default d: Shortcut) -> Shortcut {
         guard let data = UserDefaults.standard.data(forKey: key),
               let s = try? JSONDecoder().decode(Shortcut.self, from: data) else { return d }
@@ -25,13 +40,18 @@ enum Settings {
     private static func save(_ s: Shortcut, key: String) {
         UserDefaults.standard.set(try? JSONEncoder().encode(s), forKey: key)
     }
+    // The active pair is the one for the current bar orientation; the other pair is kept untouched.
+    private static var nextKey: String { barPosition.isVertical ? "shortcutNextVertical" : "shortcutNext" }
+    private static var previousKey: String { barPosition.isVertical ? "shortcutPreviousVertical" : "shortcutPrevious" }
+    static var defaultNext: Shortcut { barPosition.isVertical ? .defaultNextVertical : .defaultNext }
+    static var defaultPrevious: Shortcut { barPosition.isVertical ? .defaultPreviousVertical : .defaultPrevious }
     static var nextShortcut: Shortcut {
-        get { load("shortcutNext", default: .defaultNext) }
-        set { save(newValue, key: "shortcutNext") }
+        get { load(nextKey, default: defaultNext) }
+        set { save(newValue, key: nextKey) }
     }
     static var previousShortcut: Shortcut {
-        get { load("shortcutPrevious", default: .defaultPrevious) }
-        set { save(newValue, key: "shortcutPrevious") }
+        get { load(previousKey, default: defaultPrevious) }
+        set { save(newValue, key: previousKey) }
     }
 
     /// PIDs of apps that have a real window on screen (minimized windows and background apps do not count)

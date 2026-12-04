@@ -11,6 +11,8 @@ struct Shortcut: Codable, Equatable {
 
     static let defaultNext = Shortcut(keyCode: kVK_RightArrow, modifiers: defaultModifiers.rawValue, label: "⌃⌥⌘→")
     static let defaultPrevious = Shortcut(keyCode: kVK_LeftArrow, modifiers: defaultModifiers.rawValue, label: "⌃⌥⌘←")
+    static let defaultNextVertical = Shortcut(keyCode: kVK_DownArrow, modifiers: defaultModifiers.rawValue, label: "⌃⌥⌘↓")
+    static let defaultPreviousVertical = Shortcut(keyCode: kVK_UpArrow, modifiers: defaultModifiers.rawValue, label: "⌃⌥⌘↑")
     static let defaultModifiers: NSEvent.ModifierFlags = [.control, .option, .command]
 
     var flags: NSEvent.ModifierFlags { NSEvent.ModifierFlags(rawValue: modifiers) }
