@@ -23,9 +23,10 @@ final class Cycler {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] note in
-            guard let self, self.list == nil,
-                  let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            else { return }
+            guard let self else { return }
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            if let app, app.processIdentifier == self.inFlight { self.activationDone() }
+            guard self.list == nil, let app else { return }
             self.bringToFront(app.processIdentifier)
         }
     }
@@ -79,8 +80,30 @@ final class Cycler {
         }
         guard let l = list else { return }
         idx = ((idx + step) % l.count + l.count) % l.count
-        activate(l[idx])
+        requestActivation(l[idx])
         render()
+    }
+
+    // One activation in flight at a time; while it is pending, only the newest target is kept.
+    // Overlapping requests during a fast burst made the system focus apps out of order for a moment.
+    private var inFlight: pid_t?
+    private var pending: pid_t?
+    private var inFlightTimeout: DispatchWorkItem?
+
+    private func requestActivation(_ pid: pid_t) {
+        guard inFlight == nil else { pending = pid; return }
+        inFlight = pid
+        activate(pid)
+        // Not every activation posts a notification (app already frontmost, app refuses), so never wait forever.
+        let work = DispatchWorkItem { [weak self] in self?.activationDone() }
+        inFlightTimeout = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
+    }
+
+    private func activationDone() {
+        inFlightTimeout?.cancel(); inFlightTimeout = nil
+        inFlight = nil
+        if let next = pending { pending = nil; requestActivation(next) }
     }
 
     private func activate(_ pid: pid_t) {
