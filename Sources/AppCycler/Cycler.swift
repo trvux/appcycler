@@ -30,23 +30,36 @@ final class Cycler {
         }
     }
 
+    /// Pays the one-time setup costs at launch (window list, SwiftUI, glass) instead of on the first press.
+    func warmUp() {
+        guard list == nil else { return }
+        for a in candidates().prefix(8) { _ = item(a.processIdentifier) }
+        let icon = NSImage(named: NSImage.applicationIconName) ?? NSImage()
+        bar.warmUp(items: (1...3).map { Item(id: pid_t(-$0), name: "", icon: icon) })
+    }
+
     private func bringToFront(_ pid: pid_t) {
         mru.removeAll { $0 == pid }
         mru.insert(pid, at: 0)
     }
 
     private func candidates() -> [NSRunningApplication] {
+        if Settings.onlyOnScreen {
+            // Fast path: ask only about apps that own an on-screen window. `NSWorkspace.runningApplications`
+            // costs ~6 ms whenever LaunchServices has changed since the last call, which is nearly every press.
+            let visible = Settings.pidsWithOnScreenWindows()
+            var pids = mru.filter { visible.contains($0) }
+            pids += visible.subtracting(pids).sorted()
+            if let f = NSWorkspace.shared.frontmostApplication?.processIdentifier, !pids.contains(f) { pids.append(f) }
+            return pids.compactMap { NSRunningApplication(processIdentifier: $0) }
+                .filter { $0.activationPolicy == .regular && !$0.isTerminated }
+        }
         let apps = NSWorkspace.shared.runningApplications
             .filter { $0.activationPolicy == .regular && !$0.isTerminated }
         let byPid = Dictionary(uniqueKeysWithValues: apps.map { ($0.processIdentifier, $0) })
         var out: [NSRunningApplication] = []
         for pid in mru { if let a = byPid[pid] { out.append(a) } }
         for a in apps where !mru.contains(a.processIdentifier) { out.append(a) }
-        if Settings.onlyOnScreen {
-            let visible = Settings.pidsWithOnScreenWindows()
-            let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
-            out = out.filter { visible.contains($0.processIdentifier) || $0.processIdentifier == front }
-        }
         return out
     }
 
@@ -97,8 +110,12 @@ final class Cycler {
         previewTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: false) { [weak self] _ in
             guard let self, self.list == nil else { return }
             self.bar.hide()
-            self.itemCache.removeAll()
         }
+    }
+
+    /// Icons stay cached between sessions (loading them is the slow part of the first press); only quit apps are dropped.
+    private func pruneItemCache() {
+        itemCache = itemCache.filter { NSRunningApplication(processIdentifier: $0.key)?.isTerminated == false }
     }
 
     private func item(_ pid: pid_t) -> Item? {
@@ -136,9 +153,8 @@ final class Cycler {
         timer?.invalidate(); timer = nil
         if let l = list { bringToFront(l[idx]) }
         list = nil
-        itemCache.removeAll()
+        pruneItemCache()
         shownStart = -1; shownCount = -1
         bar.hide()
     }
 }
-
