@@ -6,7 +6,7 @@ record that supersedes the old one; do not edit history.
 
 | # | Decision |
 |---|---|
-| [0001](0001-swift-for-macos-rust-for-windows.md) | Swift for macOS, Rust for Windows, one shared spec |
+| [0001](0001-swift-for-macos-rust-for-windows.md) | Swift for macOS, Rust suggested for a community Windows port, one shared spec |
 | [0002](0002-no-accessibility-permission.md) | Global shortcuts without Accessibility permission |
 | [0003](0003-one-activation-in-flight.md) | One activation in flight, newest wins, no key queue |
 | [0004](0004-keep-the-spring-animation.md) | Keep the spring animation |
