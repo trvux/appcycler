@@ -39,7 +39,7 @@ Click the menu bar icon and choose **Settings…** (⌘,).
 
 ## Contributing
 
-Pick an open issue, or open one first for anything bigger than a small fix. One issue, one short-lived branch (`fix/N-short-name` or `feat/N-short-name`), one small pull request that says `Closes #N`. `main` should always build.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build, the issue → branch → PR flow, and where the spec and decision records live.
 
 ## License
 
